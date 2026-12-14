@@ -29,10 +29,14 @@ que la spec deja abiertas.
 
 ## R3. Parseo de la casilla ingresada
 
-- **Decision**: `CellInputParser.Parse(string input)`:
-  1. Se recorta el espacio en blanco (EC3).
-  2. Si el texto coincide con `^[+-]?[0-9]+$` es un entero: si está en 1–9 es una casilla,
-     si no (incluidos negativos y enteros que no entran en `int`) → `OutOfRange` (US3-AS2, EC6).
+- **Decision**: `CellInputParser.Parse(string input)` implementa FR-008:
+  1. Se recorta el espacio en blanco con `string.Trim()`, que incluye espacios y tabulaciones
+     (EC3, EC13).
+  2. Si el texto coincide con `^[+-]?[0-9]+$` (dígitos ASCII, no `\d`, que acepta dígitos
+     Unicode) es un entero. Se quitan el signo "+" y los ceros a la izquierda ("+5", "05" →
+     5; EC10, EC11). Si el valor está en 1–9 es una casilla; si no (cero, negativos y enteros
+     de cualquier tamaño, comparando la cadena de dígitos sin convertirla a `int`) →
+     `OutOfRange` (US3-AS2, EC6, EC12).
   3. Cualquier otra cosa (vacío, letras, "5x", "2.5", "2,5") → `InvalidFormat` (EC1, EC7).
   La casilla ocupada (`Occupied`) la detecta `Game.Play`, no el parser.
 - **Rationale**: clasificar por forma del texto y no por `int.TryParse` evita que un entero
@@ -45,10 +49,11 @@ que la spec deja abiertas.
 ## R4. Bucle de sesión y fin de entrada
 
 - **Decision**: `GameSession.Run()` es sincrónico. `ReadLine()` devuelve `null` en fin de
-  entrada: durante una partida → partida abandonada (log Warning, sin auditoría) y `Run()`
-  termina; en la pregunta "¿Jugar otra partida?" → `Run()` termina sin log de abandono (la
-  partida ya había terminado). El número de partida es un contador de instancia de la sesión
-  que empieza en 1.
+  entrada: durante una partida, tenga jugadas o no → partida abandonada con su cantidad de
+  jugadas aceptadas, que puede ser 0 (log Warning, sin auditoría), y `Run()` termina (EC5,
+  EC9); en la pregunta "¿Jugar otra partida?" → `Run()` termina sin log de abandono, porque la
+  partida ya había terminado y tiene su registro (EC8). En ningún caso se escribe la despedida
+  (FR-011). El número de partida es un contador de instancia de la sesión que empieza en 1.
 - **Rationale**: cubre FR-011 y EC5 de forma determinística; un `ScriptedGameIO` que se queda
   sin líneas reproduce exactamente el fin de entrada, así ningún test puede colgarse.
 - **Alternatives considered**: `async`/`CancellationToken` (innecesario para E/S de consola
@@ -58,7 +63,11 @@ que la spec deja abiertas.
 
 - **Decision**: `ILogger<GameSession>` con métodos `[LoggerMessage]` (source generator) en
   `GameSessionLog`, con `EventId` fijos y mensajes estructurados (ver
-  [contracts/observability.md](./contracts/observability.md)). En la app, el proveedor de
+  [contracts/observability.md](./contracts/observability.md)). Las propiedades `Result` y
+  `Reason` reciben los valores exactos de la spec (`x`/`o`/`draw`,
+  `occupied`/`out_of_range`/`invalid_format`) como `string` desde `ObservabilityValues` (R12).
+  El método de log de rechazo no tiene parámetro para el texto ingresado, así que no hay forma
+  de registrarlo por error. En la app, el proveedor de
   consola escribe a **stderr** (`LogToStandardErrorThreshold = Trace`) con nivel mínimo
   `Warning`, para no mezclar logs con el tablero en stdout.
 - **Rationale**: los `EventId` y propiedades estructuradas permiten que los tests verifiquen
@@ -87,7 +96,8 @@ que la spec deja abiertas.
 - **Decision**: `InMemoryGameResultLog` (sin interfaz) con `Add(GameResultRecord)` y
   `IReadOnlyList<GameResultRecord> Records`; registrado con vida singleton del contenedor
   (una instancia por proceso/contenedor). `GameResultRecord` es un `record` inmutable;
-  `FinishedAt` sale de `TimeProvider.GetUtcNow()`.
+  `Result` guarda el valor exacto de la spec (`x`, `o`, `draw`) y `FinishedAt` sale de
+  `TimeProvider.GetUtcNow()`, que devuelve la hora en UTC (offset cero).
 - **Rationale**: la spec pide registro solo en memoria (Clarifications). Una sola
   implementación no justifica una interfaz (Principio VII); el test resuelve la misma clase
   del contenedor del test.
@@ -134,3 +144,16 @@ que la spec deja abiertas.
   hace que `dotnet format --verify-no-changes` sea estable entre máquinas.
 - **Alternatives considered**: repetir propiedades en cada `.csproj` (riesgo de olvidar uno);
   Central Package Management (innecesario para 3 proyectos).
+
+## R12. Valores exactos de observabilidad
+
+- **Decision**: una clase estática sin estado `ObservabilityValues` con constantes y dos
+  funciones puras: `Result(GameStatus)` → `"x"`, `"o"`, `"draw"` y
+  `Reason(MoveRejection)` → `"occupied"`, `"out_of_range"`, `"invalid_format"`. La usan los
+  logs, los tags de métricas y el registro de auditoría. El dominio conserva sus `enum`.
+- **Rationale**: la spec fija los valores exactos; tenerlos en un solo lugar garantiza que
+  logs, métricas y auditoría no diverjan, y los tests comparan contra las mismas constantes
+  de la spec. Funciones puras y constantes no son estado estático mutable (Principio VIII).
+- **Alternatives considered**: loguear los `enum` (`XWon`, `Occupied`), que contradice la
+  spec; nombrar los miembros del `enum` como los valores (`x`, `out_of_range`), que viola las
+  convenciones de nombres de C# (IDE1006 si se activan reglas de nombres en `.editorconfig`).

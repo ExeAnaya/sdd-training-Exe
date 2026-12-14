@@ -39,7 +39,7 @@ Todos los tipos viven en `TicTacToe.Core` y son inmutables salvo donde se indica
 | `Board` | `Board` | empieza en `Board.Empty` (FR-002) |
 | `CurrentPlayer` | `Player` | empieza en `X` (FR-002) |
 | `Status` | `GameStatus` | empieza en `InProgress` |
-| `MoveCount` | `int` | 0–9; jugadas aceptadas |
+| `MoveCount` | `int` | 0–9; solo jugadas aceptadas (un rechazo no la cambia; US3-AS3) |
 
 - `Game.New()`: partida nueva.
 - `PlayResult Play(int cell)`:
@@ -62,7 +62,8 @@ InProgress --jugada rechazada-----------------------------> InProgress (misma in
 ```
 
 "Abandonada" no es un estado de `Game`: es un evento de `GameSession` cuando la entrada se
-cierra con la partida en `InProgress` (EC5).
+cierra con la partida en `InProgress`, tenga jugadas (EC5) o ninguna (EC9). Si la entrada se
+cierra en la pregunta de jugar otra, la partida ya está terminada y no hay abandono (EC8).
 
 ## MoveRejection
 
@@ -79,8 +80,14 @@ cierra con la partida en `InProgress` (EC5).
 ## CellInput (resultado del parser)
 
 `record CellInput(int? Cell, MoveRejection? Rejection)` — exactamente uno de los dos tiene
-valor. Reglas en [research.md](./research.md) R3: entero en 1–9 → `Cell`; entero fuera de rango
-(incluidos negativos) → `OutOfRange`; cualquier otra cosa → `InvalidFormat`.
+valor. Reglas (FR-008, [research.md](./research.md) R3), después de recortar espacios y
+tabulaciones:
+
+| Entrada | Resultado | Escenario |
+|---------|-----------|-----------|
+| `5`, ` 5 `, `\t5\t`, `+5`, `05` | `Cell = 5` | EC3, EC13, EC10, EC11 |
+| `0`, `10`, `-3`, `99999999999` | `OutOfRange` | US3-AS2, EC6, EC12 |
+| `a`, vacío, `5x`, `2.5`, `2,5` | `InvalidFormat` | EC1, EC7 |
 
 ## GameResultRecord (auditoría)
 
@@ -89,10 +96,21 @@ valor. Reglas en [research.md](./research.md) R3: entero en 1–9 → `Cell`; en
 | Campo | Tipo | Regla |
 |-------|------|-------|
 | `GameNumber` | `int` | número de partida en la sesión, empieza en 1, consecutivo |
-| `Result` | `GameStatus` | `XWon`, `OWon` o `Draw` (nunca `InProgress`) |
-| `Winner` | `Player?` | `X`, `O` o `null` si `Draw` |
-| `MoveCount` | `int` | 5–9 |
-| `FinishedAt` | `DateTimeOffset` | `TimeProvider.GetUtcNow()` al terminar |
+| `Result` | `string` | valor exacto `x`, `o` o `draw` (de `ObservabilityValues`) |
+| `Winner` | `Player?` | `X`, `O` o `null` si `draw` |
+| `MoveCount` | `int` | 5–9; solo jugadas aceptadas |
+| `FinishedAt` | `DateTimeOffset` | UTC (offset cero), `TimeProvider.GetUtcNow()` al terminar |
+
+## ObservabilityValues
+
+Clase estática sin estado: constantes y funciones puras que traducen el dominio a los valores
+exactos de la spec, para logs, métricas y auditoría ([research.md](./research.md) R12).
+
+| Dominio | Valor |
+|---------|-------|
+| `GameStatus.XWon` / `OWon` / `Draw` | `x` / `o` / `draw` |
+| `MoveRejection.Occupied` / `OutOfRange` / `InvalidFormat` | `occupied` / `out_of_range` / `invalid_format` |
+| `Player.X` / `Player.O` | `X` / `O` |
 
 ## InMemoryGameResultLog (auditoría) — mutable
 

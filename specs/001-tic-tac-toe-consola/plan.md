@@ -8,7 +8,10 @@
 
 Juego de Tic Tac Toe para dos jugadores en la misma consola: tablero 3x3 con casillas 1–9,
 detección de las 8 líneas ganadoras y del empate, rechazo de jugadas inválidas sin cambiar el
-turno, opción de jugar otra partida y un registro de auditoría en memoria por partida terminada.
+turno (motivos `occupied`, `out_of_range`, `invalid_format`), opción de jugar otra partida,
+fin de entrada en cualquier momento sin errores y un registro de auditoría en memoria (fecha
+UTC) por partida terminada. Los textos y la secuencia de pantalla son los de la spec (sección
+"Textos y secuencia de pantalla").
 
 Enfoque técnico: solución .NET 10 con una librería `TicTacToe.Core` que contiene el dominio
 inmutable (`Board`, `Game`), el parser de entrada y el bucle de la sesión (`GameSession`), y que
@@ -47,8 +50,10 @@ trivial para un tablero de 9 casillas.
 `System.Console`; tests determinísticos (sin reloj real, sin esperas, sin estado compartido);
 salida en español con UTF-8.
 
-**Scale/Scope**: 1 feature, 5 historias, 20 escenarios de aceptación + 7 casos borde (27 tests de
-aceptación como mínimo), 3 proyectos.
+**Scale/Scope**: 1 feature, 5 historias, 22 escenarios de aceptación (US1: 12, US2: 1, US3: 3,
+US4: 3, US5: 3) + 13 casos borde (EC1–EC13) = 35 IDs → 35 métodos de test de aceptación como
+mínimo, uno por ID. Contando los `[Theory]` con varios ejemplos de la spec (US3-AS2: "0" y "10";
+EC1: "a", "" y "5x"; EC7: "2.5" y "2,5") son 39 casos de test. 3 proyectos.
 
 ## Constitution Check
 
@@ -59,7 +64,7 @@ aceptación como mínimo), 3 proyectos.
 | I. Stack .NET 10 autocontenido | `net10.0`, xUnit, paquetes NuGet; `global.json` fija SDK 10. Se compila, testea y corre con `dotnet build/test/run`. | ✅ |
 | II. Test-First | `tasks.md` ordenará, por historia, los tests de aceptación antes de la implementación (Red → Green → Refactor). | ✅ |
 | III. Escenarios y casos borde trazables | Un test por cada `USn-ASm` y `ECn` con `[Trait("Feature","001")]` y `[Trait("Scenario","<ID>")]`. Entrada guionada, `FakeTimeProvider`, contenedor DI nuevo por test → determinístico y desde estado limpio. Cada test verifica salida + observabilidad según la tabla de la spec. | ✅ |
-| IV. Observabilidad | Logs, métricas y auditoría de la spec mapeados 1:1 en [contracts/observability.md](./contracts/observability.md); sin datos sensibles (solo X/O, casillas, resultados). | ✅ |
+| IV. Observabilidad | Logs, métricas y auditoría de la spec mapeados 1:1 en [contracts/observability.md](./contracts/observability.md), con los valores exactos `x`/`o`/`draw` y `occupied`/`out_of_range`/`invalid_format` en logs, métricas y auditoría, salidos de una sola tabla de valores (`ObservabilityValues`). Sin datos sensibles: el log de rechazo no recibe el texto ingresado, solo el motivo. | ✅ |
 | V. Definición de Terminado | `Directory.Build.props` con `TreatWarningsAsErrors`; `.editorconfig` para `dotnet format`. Gates: `dotnet build -warnaserror`, `dotnet test`, `dotnet format --verify-no-changes`, `dotnet test --filter "Feature=001"`. | ✅ |
 | VI. Spec-Driven | Todo el código saldrá de `tasks.md`; este plan solo refina la spec, no agrega comportamiento. | ✅ |
 | VII. Simplicidad | 3 proyectos, sin capas extra. Patrones usados y su motivo: ver "Patrones de diseño" abajo. Sin interfaz para el almacén de auditoría ni para el renderer (una sola implementación). | ✅ |
@@ -72,12 +77,17 @@ aceptación como mínimo), 3 proyectos.
   lógica del juego dependa de la consola, y los tests de aceptación necesitan alimentar entrada
   guionada y capturar la salida sin consola real.
 - **Resultado explícito en `Game.Play` (`PlayResult`) en lugar de excepciones**: motivo
-  concreto — una jugada inválida es un flujo esperado de la spec (US3, EC1, EC6, EC7), no un
-  error; devolver el motivo permite loguearlo y medirlo sin `try/catch`.
+  concreto — una jugada inválida es un flujo esperado de la spec (US3, EC1, EC6, EC7, EC12), no
+  un error; devolver el motivo permite loguearlo y medirlo sin `try/catch`.
 
 **Resultado del gate (pre-research)**: PASA, sin violaciones.
 **Resultado del gate (post-design)**: PASA, sin violaciones; el diseño de Phase 1 no agregó
 proyectos, patrones ni dependencias respecto de lo evaluado.
+
+**Revisión 2026-12-14 (spec con EC8–EC13, US3-AS3, US4-AS3 y valores exactos)**: el gate se
+reevaluó y PASA. Los cambios solo agregan `ObservabilityValues` (tabla de valores exactos, sin
+patrón nuevo) y ajustan el tipo de `GameResultRecord.Result`; no agregan proyectos ni
+dependencias.
 
 ## Project Structure
 
@@ -93,7 +103,8 @@ specs/001-tic-tac-toe-consola/
 │   ├── console-protocol.md   # Textos exactos de entrada/salida
 │   └── observability.md      # Logs, métricas y auditoría (nombres, ids, tags)
 ├── checklists/
-│   └── requirements.md
+│   ├── requirements.md
+│   └── review.md
 └── tasks.md             # Phase 2 (/speckit-tasks; no lo crea este comando)
 ```
 
@@ -122,6 +133,7 @@ src/
 │   │   ├── BoardRenderer.cs   # tablero → líneas de texto
 │   │   └── Messages.cs        # textos de la UI (constantes)
 │   ├── Observability/
+│   │   ├── ObservabilityValues.cs  # x/o/draw y occupied/out_of_range/invalid_format
 │   │   ├── GameSessionLog.cs  # [LoggerMessage] con EventIds
 │   │   ├── GameMetrics.cs     # Meter "TicTacToe" vía IMeterFactory
 │   │   ├── GameResultRecord.cs
