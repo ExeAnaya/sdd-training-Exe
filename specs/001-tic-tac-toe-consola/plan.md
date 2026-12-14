@@ -1,0 +1,157 @@
+# Implementation Plan: Tic Tac Toe de consola para dos jugadores
+
+**Branch**: `001-tic-tac-toe-consola` | **Date**: 2026-12-14 | **Spec**: [spec.md](./spec.md)
+
+**Note**: This template is filled in by the `/speckit-plan` command; its definition describes the execution workflow.
+
+## Summary
+
+Juego de Tic Tac Toe para dos jugadores en la misma consola: tablero 3x3 con casillas 1–9,
+detección de las 8 líneas ganadoras y del empate, rechazo de jugadas inválidas sin cambiar el
+turno, opción de jugar otra partida y un registro de auditoría en memoria por partida terminada.
+
+Enfoque técnico: solución .NET 10 con una librería `TicTacToe.Core` que contiene el dominio
+inmutable (`Board`, `Game`), el parser de entrada y el bucle de la sesión (`GameSession`), y que
+habla con el exterior solo a través de `IGameIO` (leer/escribir líneas). El proyecto
+`TicTacToe.ConsoleApp` solo implementa `IGameIO` sobre `System.Console` y compone el contenedor
+de DI. Logs con `ILogger<T>` (source generator `[LoggerMessage]`), métricas con
+`System.Diagnostics.Metrics` vía `IMeterFactory`, auditoría con un almacén en memoria y la hora
+con `TimeProvider`. Los tests de aceptación ejecutan `GameSession` completo con una entrada
+guionada y verifican salida, logs (`FakeLogger`), métricas (`MetricCollector<T>`) y auditoría
+(`FakeTimeProvider`). Detalle de decisiones en [research.md](./research.md).
+
+## Technical Context
+
+**Language/Version**: C# 14 / .NET 10 (SDK 10.0.405 instalado; `net10.0`)
+
+**Primary Dependencies**: Microsoft.Extensions.DependencyInjection(.Abstractions),
+Microsoft.Extensions.Logging(.Abstractions), Microsoft.Extensions.Logging.Console,
+Microsoft.Extensions.Diagnostics (`AddMetrics`), System.Diagnostics.Metrics (in-box),
+`TimeProvider` (in-box). Tests: xUnit, Microsoft.Extensions.Diagnostics.Testing (`FakeLogger`,
+`MetricCollector<T>`), Microsoft.Extensions.TimeProvider.Testing (`FakeTimeProvider`).
+
+**Storage**: N/A — el registro de resultados es una lista en memoria durante la sesión.
+
+**Testing**: xUnit con traits `Feature=001` y `Scenario=<ID>`;
+`dotnet test --filter "Feature=001"`.
+
+**Target Platform**: cualquier SO con el SDK/runtime de .NET 10 (Windows, Linux, macOS), en
+una terminal.
+
+**Project Type**: aplicación de consola + librería de dominio.
+
+**Performance Goals**: respuesta a cada jugada perceptiblemente inmediata (< 1 s, SC-005);
+trivial para un tablero de 9 casillas.
+
+**Constraints**: solo SDK de .NET (sin herramientas externas); dominio sin dependencia de
+`System.Console`; tests determinísticos (sin reloj real, sin esperas, sin estado compartido);
+salida en español con UTF-8.
+
+**Scale/Scope**: 1 feature, 5 historias, 20 escenarios de aceptación + 7 casos borde (27 tests de
+aceptación como mínimo), 3 proyectos.
+
+## Constitution Check
+
+*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+
+| Principio | Cómo lo cumple el plan | Estado |
+|-----------|------------------------|--------|
+| I. Stack .NET 10 autocontenido | `net10.0`, xUnit, paquetes NuGet; `global.json` fija SDK 10. Se compila, testea y corre con `dotnet build/test/run`. | ✅ |
+| II. Test-First | `tasks.md` ordenará, por historia, los tests de aceptación antes de la implementación (Red → Green → Refactor). | ✅ |
+| III. Escenarios y casos borde trazables | Un test por cada `USn-ASm` y `ECn` con `[Trait("Feature","001")]` y `[Trait("Scenario","<ID>")]`. Entrada guionada, `FakeTimeProvider`, contenedor DI nuevo por test → determinístico y desde estado limpio. Cada test verifica salida + observabilidad según la tabla de la spec. | ✅ |
+| IV. Observabilidad | Logs, métricas y auditoría de la spec mapeados 1:1 en [contracts/observability.md](./contracts/observability.md); sin datos sensibles (solo X/O, casillas, resultados). | ✅ |
+| V. Definición de Terminado | `Directory.Build.props` con `TreatWarningsAsErrors`; `.editorconfig` para `dotnet format`. Gates: `dotnet build -warnaserror`, `dotnet test`, `dotnet format --verify-no-changes`, `dotnet test --filter "Feature=001"`. | ✅ |
+| VI. Spec-Driven | Todo el código saldrá de `tasks.md`; este plan solo refina la spec, no agrega comportamiento. | ✅ |
+| VII. Simplicidad | 3 proyectos, sin capas extra. Patrones usados y su motivo: ver "Patrones de diseño" abajo. Sin interfaz para el almacén de auditoría ni para el renderer (una sola implementación). | ✅ |
+| VIII. Dependencias explícitas | Todo por constructor vía Microsoft.Extensions.DependencyInjection; sin estado estático mutable ni singletons a mano (la vida "singleton" del contenedor no es un singleton a mano). `TicTacToe.Core` no referencia `System.Console`. | ✅ |
+| IX. C# seguro | `Nullable` y `TreatWarningsAsErrors` en `Directory.Build.props`; `Board`, `Game`, `GameResultRecord` y resultados son `record` inmutables. La única mutabilidad (lista del almacén y contador de partidas de la sesión) está justificada: es estado de la sesión. | ✅ |
+
+**Patrones de diseño (Principio VII)**:
+
+- **Puerto/adaptador para E/S (`IGameIO`)**: motivo concreto — el Principio VIII prohíbe que la
+  lógica del juego dependa de la consola, y los tests de aceptación necesitan alimentar entrada
+  guionada y capturar la salida sin consola real.
+- **Resultado explícito en `Game.Play` (`PlayResult`) en lugar de excepciones**: motivo
+  concreto — una jugada inválida es un flujo esperado de la spec (US3, EC1, EC6, EC7), no un
+  error; devolver el motivo permite loguearlo y medirlo sin `try/catch`.
+
+**Resultado del gate (pre-research)**: PASA, sin violaciones.
+**Resultado del gate (post-design)**: PASA, sin violaciones; el diseño de Phase 1 no agregó
+proyectos, patrones ni dependencias respecto de lo evaluado.
+
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+specs/001-tic-tac-toe-consola/
+├── plan.md              # Este archivo
+├── research.md          # Phase 0: decisiones técnicas
+├── data-model.md        # Phase 1: entidades, reglas y estados
+├── quickstart.md        # Phase 1: cómo validar la feature
+├── contracts/
+│   ├── console-protocol.md   # Textos exactos de entrada/salida
+│   └── observability.md      # Logs, métricas y auditoría (nombres, ids, tags)
+├── checklists/
+│   └── requirements.md
+└── tasks.md             # Phase 2 (/speckit-tasks; no lo crea este comando)
+```
+
+### Source Code (repository root)
+
+```text
+TicTacToe.slnx
+global.json
+Directory.Build.props          # net10.0, Nullable, TreatWarningsAsErrors, ImplicitUsings
+.editorconfig
+
+src/
+├── TicTacToe.Core/            # Librería: dominio + sesión; sin System.Console
+│   ├── Domain/
+│   │   ├── Player.cs          # enum X, O
+│   │   ├── Board.cs           # record inmutable, 9 casillas, líneas ganadoras
+│   │   ├── Game.cs            # record inmutable: tablero, turno, estado, jugadas
+│   │   ├── PlayResult.cs      # resultado de una jugada (aceptada / rechazada + motivo)
+│   │   ├── MoveRejection.cs   # enum Occupied, OutOfRange, InvalidFormat
+│   │   └── GameStatus.cs      # enum InProgress, XWon, OWon, Draw
+│   ├── Input/
+│   │   └── CellInputParser.cs # texto → casilla o motivo de rechazo
+│   ├── Session/
+│   │   ├── IGameIO.cs         # puerto de E/S: ReadLine/WriteLine
+│   │   ├── GameSession.cs     # bucle: partidas, jugar otra, observabilidad
+│   │   ├── BoardRenderer.cs   # tablero → líneas de texto
+│   │   └── Messages.cs        # textos de la UI (constantes)
+│   ├── Observability/
+│   │   ├── GameSessionLog.cs  # [LoggerMessage] con EventIds
+│   │   ├── GameMetrics.cs     # Meter "TicTacToe" vía IMeterFactory
+│   │   ├── GameResultRecord.cs
+│   │   └── InMemoryGameResultLog.cs
+│   └── TicTacToeServiceCollectionExtensions.cs  # AddTicTacToe()
+└── TicTacToe.ConsoleApp/      # Ejecutable: solo E/S y composición
+    ├── ConsoleGameIO.cs       # IGameIO sobre System.Console
+    └── Program.cs             # DI, logging a stderr, UTF-8, Run()
+
+tests/
+└── TicTacToe.Tests/           # xUnit; referencia TicTacToe.Core
+    ├── Support/
+    │   ├── ScriptedGameIO.cs  # entrada en cola, salida capturada, null = fin de entrada
+    │   ├── BoardScript.cs     # "X X _ / O O _ / _ _ _" → jugadas alternadas X/O
+    │   └── TestHost.cs        # contenedor DI por test con fakes
+    └── Feature001/
+        ├── US1_JugarHastaGanarTests.cs
+        ├── US2_EmpateTests.cs
+        ├── US3_JugadasInvalidasTests.cs
+        ├── US4_JugarOtraPartidaTests.cs
+        ├── US5_RegistroDeResultadosTests.cs
+        └── EdgeCaseTests.cs
+```
+
+**Structure Decision**: una solución en la raíz con dos proyectos en `src/` (librería
+`TicTacToe.Core` y ejecutable `TicTacToe.ConsoleApp`) y un proyecto xUnit en `tests/`. El
+ejecutable se llama `ConsoleApp` y no `Console` para evitar que el namespace `TicTacToe.Console`
+tape a `System.Console` (ver research.md, R10). Los tests referencian solo `TicTacToe.Core`,
+porque todo el comportamiento de la spec vive ahí; el ejecutable no contiene lógica testeable.
+
+## Complexity Tracking
+
+No hay violaciones de la constitución que justificar.
