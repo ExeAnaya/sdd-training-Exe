@@ -31,11 +31,14 @@
 
 ## Notes
 
-- Validación: 1 iteración, todos los ítems pasan.
+- Validación inicial: 1 iteración, todos los ítems pasan.
+- Revalidación 2026-12-14 tras incorporar los hallazgos de `checklists/review.md` (textos y
+  secuencia de pantalla, EC8–EC13, US3-AS3, US4-AS3, valores exactos de observabilidad, UTC,
+  alcance): todos los ítems siguen pasando.
 - "Observability Requirements" usa niveles de log (Information, Warning) y tipos de métrica
   (contador). Se aceptan porque la constitución (Principio IV) exige que la spec los declare;
   no fijan tecnología.
 - Decisiones tomadas por defecto (ver Assumptions), revisables con `/speckit-clarify`: casillas
-  numeradas 1–9, registro de resultados persistente entre ejecuciones, X empieza siempre, sin
-  marcador visible.
+  numeradas 1–9, X empieza siempre, sin marcador visible. El registro de resultados en memoria
+  se decidió en la sesión de Clarifications.
 - Items marked incomplete require spec updates before `/speckit-clarify` or `/speckit-plan`
