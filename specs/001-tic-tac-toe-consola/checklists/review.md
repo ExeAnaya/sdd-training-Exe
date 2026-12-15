@@ -11,115 +11,117 @@ consola, testabilidad y observabilidad) antes de `/speckit-tasks` y `/speckit-im
 
 ## Requirement Completeness
 
-- [ ] CHK001 ¿Define la spec qué se muestra después de rechazar una jugada (se vuelven a mostrar
+- [x] CHK001 ¿Define la spec qué se muestra después de rechazar una jugada (se vuelven a mostrar
   el tablero y el turno, o solo el mensaje)? [Gap, Spec §FR-004, Spec §FR-008]
-- [ ] CHK002 ¿Define la spec si se muestra el tablero final antes de anunciar "Ganó X/O" o
+- [x] CHK002 ¿Define la spec si se muestra el tablero final antes de anunciar "Ganó X/O" o
   "Empate"? [Gap, Spec §FR-005, Spec §FR-006]
-- [ ] CHK003 ¿Está especificado el texto exacto del mensaje de despedida de US4-AS2, igual que
+- [x] CHK003 ¿Está especificado el texto exacto del mensaje de despedida de US4-AS2, igual que
   los demás mensajes? [Completeness, Spec §US4-AS2]
-- [ ] CHK004 ¿Define la spec si hay un texto que pida la jugada además de "Turno de X", o si
+- [x] CHK004 ¿Define la spec si hay un texto que pida la jugada además de "Turno de X", o si
   "Turno de X" es el único indicador? [Gap, Spec §FR-004]
-- [ ] CHK005 ¿Están especificados los requisitos para el fin de entrada mientras se espera la
+- [x] CHK005 ¿Están especificados los requisitos para el fin de entrada mientras se espera la
   respuesta a "¿Jugar otra partida? (s/n)", y no solo en medio de una partida? [Gap, Spec §EC5,
   Spec §FR-011]
-- [ ] CHK006 ¿Define la spec si hay un mensaje de bienvenida o de instrucciones al iniciar, o
+- [x] CHK006 ¿Define la spec si hay un mensaje de bienvenida o de instrucciones al iniciar, o
   queda explícitamente excluido? [Gap, Spec §SC-001]
-- [ ] CHK007 ¿Están definidos los requisitos de interrupción del programa por el usuario (por
+- [x] CHK007 ¿Están definidos los requisitos de interrupción del programa por el usuario (por
   ejemplo Ctrl+C) o están explícitamente fuera de alcance? [Gap, Recovery]
-- [ ] CHK008 ¿Indica la spec el número de feature (`001`) que deben usar los traits `Feature`
+- [x] CHK008 ¿Indica la spec el número de feature (`001`) que deben usar los traits `Feature`
   de los tests, como exige la constitución (Principio III)? [Traceability, Gap]
 
 ## Requirement Clarity
 
-- [ ] CHK009 ¿Es "cantidad de jugadas" (logs, auditoría) inequívoco respecto de si cuenta solo
+- [x] CHK009 ¿Es "cantidad de jugadas" (logs, auditoría) inequívoco respecto de si cuenta solo
   las jugadas aceptadas o también las rechazadas? [Ambiguity, Spec §Observability Requirements]
-- [ ] CHK010 ¿Está definido en qué zona horaria (UTC u hora local) se guarda la fecha y hora de
+- [x] CHK010 ¿Está definido en qué zona horaria (UTC u hora local) se guarda la fecha y hora de
   finalización del registro de auditoría? [Ambiguity, Spec §Observability Requirements]
-- [ ] CHK011 ¿Son concretos los escenarios US1-AS2 y US1-AS3 (tablero y casilla específicos),
+- [x] CHK011 ¿Son concretos los escenarios US1-AS2 y US1-AS3 (tablero y casilla específicos),
   como el resto de los escenarios de US1? [Clarity, Spec §US1-AS2, Spec §US1-AS3]
-- [ ] CHK012 ¿Define US5-AS1 un tablero o secuencia concreta, o depende de cualquier victoria
+- [x] CHK012 ¿Define US5-AS1 un tablero o secuencia concreta, o depende de cualquier victoria
   de X? [Clarity, Spec §US5-AS1]
-- [ ] CHK013 ¿Está claro si US3-AS2 son dos escenarios distintos (0 y 10) o uno solo con dos
+- [x] CHK013 ¿Está claro si US3-AS2 son dos escenarios distintos (0 y 10) o uno solo con dos
   ejemplos, para que cada uno tenga su test con ID? [Clarity, Spec §US3-AS2]
-- [ ] CHK014 ¿Está especificado si "s"/"n" se aceptan con espacios alrededor y si se aceptan
+- [x] CHK014 ¿Está especificado si "s"/"n" se aceptan con espacios alrededor y si se aceptan
   palabras completas ("si", "sí", "no")? [Clarity, Spec §FR-009, Spec §EC4]
-- [ ] CHK015 ¿Está definido el formato exacto de las líneas del tablero (espacios, separadores)
+- [x] CHK015 ¿Está definido el formato exacto de las líneas del tablero (espacios, separadores)
   como requisito, y no solo como ejemplo en US1-AS4? [Clarity, Spec §FR-004]
-- [ ] CHK016 ¿Están definidos los valores exactos de las dimensiones de métricas y del campo
+- [x] CHK016 ¿Están definidos los valores exactos de las dimensiones de métricas y del campo
   resultado de auditoría (por ejemplo "X/O/empate" frente a otras grafías)?
   [Clarity, Spec §Observability Requirements]
 
 ## Requirement Consistency
 
-- [ ] CHK017 ¿Son consistentes los valores de la dimensión `resultado` entre la spec
+- [x] CHK017 ¿Son consistentes los valores de la dimensión `resultado` entre la spec
   ("X, O, empate") y el contrato de observabilidad del plan (`x`, `o`, `draw`)?
   [Conflict, Spec §Observability Requirements, contracts/observability.md]
-- [ ] CHK018 ¿Los comportamientos que agrega el plan (tablero final, re-mostrar tablero tras un
+- [x] CHK018 ¿Los comportamientos que agrega el plan (tablero final, re-mostrar tablero tras un
   rechazo, texto de despedida) están reflejados en la spec, como exige el Principio VI?
   [Conflict, contracts/console-protocol.md]
-- [ ] CHK019 ¿Coinciden los motivos de rechazo de FR-008, de la tabla de logs y de la tabla de
+- [x] CHK019 ¿Coinciden los motivos de rechazo de FR-008, de la tabla de logs y de la tabla de
   métricas (ocupada, fuera de rango, formato inválido) en todos los escenarios y casos borde?
   [Consistency, Spec §FR-008, Spec §Observability Requirements]
-- [ ] CHK020 ¿Es consistente que la partida abandonada tenga log pero no métrica? ¿Está la
+- [x] CHK020 ¿Es consistente que la partida abandonada tenga log pero no métrica? ¿Está la
   ausencia de métrica declarada como intencional? [Consistency, Spec §EC5]
-- [ ] CHK021 ¿Coinciden los textos de los mensajes citados en los escenarios con los de FR-005,
+- [x] CHK021 ¿Coinciden los textos de los mensajes citados en los escenarios con los de FR-005,
   FR-008 y FR-009, sin variantes? [Consistency, Spec §FR-005, Spec §FR-008, Spec §FR-009]
-- [ ] CHK022 ¿Coincide la descripción de US3 ("número fuera del tablero") con la de FR-008, que
+- [x] CHK022 ¿Coincide la descripción de US3 ("número fuera del tablero") con la de FR-008, que
   también incluye entradas no numéricas y decimales? [Consistency, Spec §US3, Spec §FR-008]
 
 ## Acceptance Criteria Quality
 
-- [ ] CHK023 ¿Son válidos y alcanzables con turnos alternados todos los tableros "Given" de
+- [x] CHK023 ¿Son válidos y alcanzables con turnos alternados todos los tableros "Given" de
   US1-AS5 a US1-AS12, US2-AS1 y EC2 (cantidad de X y O coherente con el turno, sin línea ya
   completa)? [Measurability, Spec §US1, Spec §US2, Spec §EC2]
-- [ ] CHK024 ¿Cubren los escenarios de victoria las 8 líneas ganadoras exactamente una vez cada
+- [x] CHK024 ¿Cubren los escenarios de victoria las 8 líneas ganadoras exactamente una vez cada
   una y para ambos jugadores? [Coverage, Spec §FR-005, Spec §SC-002]
-- [ ] CHK025 ¿Puede medirse SC-001 ("completan su primera partida en menos de 2 minutos sin
+- [x] CHK025 ¿Puede medirse SC-001 ("completan su primera partida en menos de 2 minutos sin
   instrucciones") con un procedimiento definido, o queda como criterio cualitativo?
   [Measurability, Spec §SC-001]
-- [ ] CHK026 ¿Puede verificarse objetivamente SC-005 ("menos de 1 segundo") y está definido
+- [x] CHK026 ¿Puede verificarse objetivamente SC-005 ("menos de 1 segundo") y está definido
   desde qué momento se mide? [Measurability, Spec §SC-005]
-- [ ] CHK027 ¿Tiene cada escenario y caso borde una fila en la tabla "Observabilidad esperada
+- [x] CHK027 ¿Tiene cada escenario y caso borde una fila en la tabla "Observabilidad esperada
   por escenario", de modo que cada test sepa qué verificar? [Completeness, Spec §Observability
   Requirements]
 
 ## Scenario Coverage
 
-- [ ] CHK028 ¿Están cubiertos con escenarios los flujos alternativos de "jugar otra" (varias
+- [x] CHK028 ¿Están cubiertos con escenarios los flujos alternativos de "jugar otra" (varias
   partidas seguidas, empate seguido de nueva partida)? [Coverage, Spec §US4]
-- [ ] CHK029 ¿Hay un escenario que verifique que la segunda partida empieza con turno de X aunque
+  - Nota del revisor: cubierto por US4-AS1 (aplica a cualquier final, incluido el empate) y US5-AS3.
+- [x] CHK029 ¿Hay un escenario que verifique que la segunda partida empieza con turno de X aunque
   la anterior la haya terminado X? [Coverage, Spec §FR-002, Spec §Assumptions]
-- [ ] CHK030 ¿Está cubierto con escenario un rechazo seguido de una jugada válida del mismo
+- [x] CHK030 ¿Está cubierto con escenario un rechazo seguido de una jugada válida del mismo
   jugador (recuperación tras error)? [Coverage, Recovery, Spec §US3]
-- [ ] CHK031 ¿Hay escenario para el fin de entrada sin ninguna jugada (partida 1, 0 jugadas)?
+- [x] CHK031 ¿Hay escenario para el fin de entrada sin ninguna jugada (partida 1, 0 jugadas)?
   [Coverage, Spec §EC5]
 
 ## Edge Case Coverage
 
-- [ ] CHK032 ¿Define la spec cómo se tratan entradas con signo "+" ("+5"), ceros a la izquierda
+- [x] CHK032 ¿Define la spec cómo se tratan entradas con signo "+" ("+5"), ceros a la izquierda
   ("05") y enteros muy grandes ("99999999999")? [Edge Case, Gap, Spec §FR-008]
-- [ ] CHK033 ¿Define la spec el tratamiento de tabulaciones u otros espacios en blanco además de
+- [x] CHK033 ¿Define la spec el tratamiento de tabulaciones u otros espacios en blanco además de
   los espacios (EC3)? [Edge Case, Spec §EC3]
-- [ ] CHK034 ¿Está definido qué pasa si se intenta jugar después de que la partida terminó, o
+- [x] CHK034 ¿Está definido qué pasa si se intenta jugar después de que la partida terminó, o
   queda descartado por el flujo? [Edge Case, Spec §FR-009]
 
 ## Non-Functional Requirements
 
-- [ ] CHK035 ¿Declara la spec explícitamente que el texto crudo ingresado por el usuario no se
+- [x] CHK035 ¿Declara la spec explícitamente que el texto crudo ingresado por el usuario no se
   registra en logs (solo el motivo), para cumplir "nunca datos sensibles en logs"?
   [Security, Spec §Observability Requirements]
-- [ ] CHK036 ¿Están definidos los requisitos de codificación de caracteres para mostrar "Ganó",
+- [x] CHK036 ¿Están definidos los requisitos de codificación de caracteres para mostrar "Ganó",
   "¿" y "Elegí" correctamente en todas las terminales soportadas? [Gap, Spec §Assumptions]
-- [ ] CHK037 ¿Están definidos o explícitamente excluidos los requisitos de accesibilidad (por
+- [x] CHK037 ¿Están definidos o explícitamente excluidos los requisitos de accesibilidad (por
   ejemplo lectores de pantalla, no depender solo de alineación visual)? [Gap, Accessibility]
 
 ## Dependencies & Assumptions
 
-- [ ] CHK038 ¿Está validado el supuesto de que la numeración 1–9 en orden de lectura es
+- [x] CHK038 ¿Está validado el supuesto de que la numeración 1–9 en orden de lectura es
   suficiente sin instrucciones, en relación con SC-001? [Assumption, Spec §Assumptions]
-- [ ] CHK039 ¿Está documentado dónde se pueden consultar los registros de auditoría en memoria,
+  - Nota del revisor: supuesto aceptado; se valida manualmente con SC-001 (T063).
+- [x] CHK039 ¿Está documentado dónde se pueden consultar los registros de auditoría en memoria,
   dado que no se muestran a los jugadores? [Assumption, Spec §Assumptions, Spec §US5]
-- [ ] CHK040 ¿Está documentado a dónde van los logs en ejecución normal y qué nivel se muestra,
+- [x] CHK040 ¿Está documentado a dónde van los logs en ejecución normal y qué nivel se muestra,
   sin que interfieran con el tablero? [Dependency, Gap, plan.md research R5]
 
 ## Notes

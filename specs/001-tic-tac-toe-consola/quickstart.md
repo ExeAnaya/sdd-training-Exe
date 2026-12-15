@@ -17,7 +17,7 @@ dotnet test --filter "Feature=001"
 
 Resultado esperado: los cuatro comandos terminan sin errores. El último ejecuta al menos un test
 por cada uno de los 35 IDs de la [spec](./spec.md): 22 escenarios (`US1-AS1` … `US5-AS3`) y 13
-casos borde (`EC1` … `EC13`); son 39 casos de test contando los ejemplos de US3-AS2, EC1 y
+casos borde (`EC1` … `EC13`); son 42 casos de test contando los ejemplos de US3-AS2, EC1, EC4 y
 EC7.
 
 Para ejecutar un solo escenario:

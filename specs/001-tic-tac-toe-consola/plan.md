@@ -53,7 +53,8 @@ salida en español con UTF-8.
 **Scale/Scope**: 1 feature, 5 historias, 22 escenarios de aceptación (US1: 12, US2: 1, US3: 3,
 US4: 3, US5: 3) + 13 casos borde (EC1–EC13) = 35 IDs → 35 métodos de test de aceptación como
 mínimo, uno por ID. Contando los `[Theory]` con varios ejemplos de la spec (US3-AS2: "0" y "10";
-EC1: "a", "" y "5x"; EC7: "2.5" y "2,5") son 39 casos de test. 3 proyectos.
+EC1: "a", "" y "5x"; EC7: "2.5" y "2,5") y EC4 cubierto con dos `[Theory]` de dos ejemplos cada
+una (respuesta inválida y después "s", o después "n") son 42 casos de test. 3 proyectos.
 
 ## Constitution Check
 
@@ -62,12 +63,12 @@ EC1: "a", "" y "5x"; EC7: "2.5" y "2,5") son 39 casos de test. 3 proyectos.
 | Principio | Cómo lo cumple el plan | Estado |
 |-----------|------------------------|--------|
 | I. Stack .NET 10 autocontenido | `net10.0`, xUnit, paquetes NuGet; `global.json` fija SDK 10. Se compila, testea y corre con `dotnet build/test/run`. | ✅ |
-| II. Test-First | `tasks.md` ordenará, por historia, los tests de aceptación antes de la implementación (Red → Green → Refactor). | ✅ |
+| II. Test-First | `tasks.md` ordena, por historia, los tests de aceptación antes de la implementación (Red → Green → Refactor). La fase Foundational crea tipos sin comportamiento observable antes de los tests; justificado en Complexity Tracking. | ✅ (justificado) |
 | III. Escenarios y casos borde trazables | Un test por cada `USn-ASm` y `ECn` con `[Trait("Feature","001")]` y `[Trait("Scenario","<ID>")]`. Entrada guionada, `FakeTimeProvider`, contenedor DI nuevo por test → determinístico y desde estado limpio. Cada test verifica salida + observabilidad según la tabla de la spec. | ✅ |
 | IV. Observabilidad | Logs, métricas y auditoría de la spec mapeados 1:1 en [contracts/observability.md](./contracts/observability.md), con los valores exactos `x`/`o`/`draw` y `occupied`/`out_of_range`/`invalid_format` en logs, métricas y auditoría, salidos de una sola tabla de valores (`ObservabilityValues`). Sin datos sensibles: el log de rechazo no recibe el texto ingresado, solo el motivo. | ✅ |
 | V. Definición de Terminado | `Directory.Build.props` con `TreatWarningsAsErrors`; `.editorconfig` para `dotnet format`. Gates: `dotnet build -warnaserror`, `dotnet test`, `dotnet format --verify-no-changes`, `dotnet test --filter "Feature=001"`. | ✅ |
 | VI. Spec-Driven | Todo el código saldrá de `tasks.md`; este plan solo refina la spec, no agrega comportamiento. | ✅ |
-| VII. Simplicidad | 3 proyectos, sin capas extra. Patrones usados y su motivo: ver "Patrones de diseño" abajo. Sin interfaz para el almacén de auditoría ni para el renderer (una sola implementación). | ✅ |
+| VII. Simplicidad | 3 proyectos, sin capas extra. Patrones usados y su motivo: ver "Patrones de diseño" abajo. Sin interfaz para el almacén de auditoría; `BoardRenderer` y `ObservabilityValues` son clases estáticas sin estado (funciones puras), así que no se inyectan. | ✅ |
 | VIII. Dependencias explícitas | Todo por constructor vía Microsoft.Extensions.DependencyInjection; sin estado estático mutable ni singletons a mano (la vida "singleton" del contenedor no es un singleton a mano). `TicTacToe.Core` no referencia `System.Console`. | ✅ |
 | IX. C# seguro | `Nullable` y `TreatWarningsAsErrors` en `Directory.Build.props`; `Board`, `Game`, `GameResultRecord` y resultados son `record` inmutables. La única mutabilidad (lista del almacén y contador de partidas de la sesión) está justificada: es estado de la sesión. | ✅ |
 
@@ -88,6 +89,10 @@ proyectos, patrones ni dependencias respecto de lo evaluado.
 reevaluó y PASA. Los cambios solo agregan `ObservabilityValues` (tabla de valores exactos, sin
 patrón nuevo) y ajustan el tipo de `GameResultRecord.Result`; no agregan proyectos ni
 dependencias.
+
+**Revisión 2026-12-14 (tras `/speckit-analyze`)**: PASA con una desviación justificada del
+Principio II (fase Foundational), registrada en Complexity Tracking. EC2 se testea en US1 para
+que falle antes de implementar.
 
 ## Project Structure
 
@@ -130,7 +135,7 @@ src/
 │   ├── Session/
 │   │   ├── IGameIO.cs         # puerto de E/S: ReadLine/WriteLine
 │   │   ├── GameSession.cs     # bucle: partidas, jugar otra, observabilidad
-│   │   ├── BoardRenderer.cs   # tablero → líneas de texto
+│   │   ├── BoardRenderer.cs   # clase estática sin estado: tablero → 5 líneas (no se inyecta)
 │   │   └── Messages.cs        # textos de la UI (constantes)
 │   ├── Observability/
 │   │   ├── ObservabilityValues.cs  # x/o/draw y occupied/out_of_range/invalid_format
@@ -166,4 +171,6 @@ porque todo el comportamiento de la spec vive ahí; el ejecutable no contiene l�
 
 ## Complexity Tracking
 
-No hay violaciones de la constitución que justificar.
+| Violation | Why Needed | Simpler Alternative Rejected Because |
+|-----------|------------|-------------------------------------|
+| Fase Foundational de `tasks.md` (T009–T019) crea código de producción antes de los tests de aceptación (Principio II): `enum`s del dominio, `ObservabilityValues`, `GameMetrics`, `GameSessionLog`, `GameResultRecord`, `InMemoryGameResultLog`, `IGameIO`, `Messages`, el esqueleto de `GameSession` y `AddTicTacToe()` | Los tests de aceptación de todas las historias necesitan estos tipos y firmas para compilar y fallar por comportamiento (Red), no por falta de tipos. Ninguno tiene comportamiento observable propio: emitir logs y métricas, guardar registros y escribir textos ocurre recién en `GameSession` (T033, T041, T049, T054, T059), siempre después de los tests de su historia. `Run()` arranca lanzando `NotImplementedException`, así que todos los tests de US1 fallan primero. | Crear cada tipo en la primera historia que lo usa obligaría a mezclar en US1 la infraestructura de las cinco historias, y los tests de US1 no compilarían hasta implementar esa infraestructura dentro de la misma fase; el resultado es el mismo código antes de los tests, pero menos visible. |

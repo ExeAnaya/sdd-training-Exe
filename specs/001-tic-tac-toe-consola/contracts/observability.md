@@ -20,7 +20,7 @@ Reglas:
 | 2 | `MoveAccepted` | Information | `GameNumber`, `Player`, `Cell` | `Partida {GameNumber}: {Player} jugó en {Cell}` |
 | 3 | `MoveRejected` | Warning | `GameNumber`, `Player`, `Reason` | `Partida {GameNumber}: jugada de {Player} rechazada ({Reason})` |
 | 4 | `GameFinished` | Information | `GameNumber`, `Result`, `MoveCount` | `Partida {GameNumber} terminada: {Result} en {MoveCount} jugadas` |
-| 5 | `GameAbandoned` | Warning | `GameNumber`, `MoveCount` | `Partida {GameNumber} abandonada tras {MoveCount} jugadas` |
+| 5 | `GameAbandoned` | Warning | `GameNumber`, `MoveCount` | `Partida {GameNumber} abandonada; jugadas aceptadas: {MoveCount}` |
 
 Tipos de las propiedades: `GameNumber`, `Cell` y `MoveCount` son enteros; `Player`, `Reason` y
 `Result` son `string` con los valores exactos de arriba.
